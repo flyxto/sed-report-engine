@@ -3,8 +3,8 @@
     build_ps4_pdf(pd, fetch)   a draft: the signature line shows a placeholder,
                                the header says "DRAFT, not issued"
     issue_ps4(pd, fetch)       the issued copy of the latest revision: the
-                               reviewing engineer's signature and the issue
-                               date, then the whole package is locked
+                               issue date and a blank signature space, then
+                               the whole package is locked
     ps4_citations(pd)          what the issued copy covers (the PS1 revision and
                                the SIRs), which the portal stores on the revision
 
@@ -31,7 +31,7 @@ from pypdf.errors import DependencyError
 from reporting import render_pdf
 
 from sed_reporting.fonts import pdf_theme
-from sed_reporting.issuing import ImageError, fetch_image, lock
+from sed_reporting.issuing import lock
 from sed_reporting.project_data import Issue, ProjectData
 from sed_reporting.project_data.dates import nz_now
 from sed_reporting.ps4.document import attachments, build_document
@@ -121,25 +121,20 @@ def build_ps4_pdf(pd: ProjectData, fetch: Fetch = fetch_url, now: datetime | Non
 
 
 def issue_ps4(pd: ProjectData, fetch: Fetch = fetch_url, now: datetime | None = None) -> tuple[bytes, datetime]:
-    """Issue the PS4 package: sign, date and lock it. Returns the PDF and the
-    moment of issue (NZ time), which the portal saves on the latest revision
-    with ps4_citations(pd)."""
+    """Issue the PS4 package: date the signature line, leave it blank, and lock
+    it. Returns the PDF and the moment of issue (NZ time), which the portal
+    saves on the latest revision with ps4_citations(pd)."""
     _not_issued(pd)
     errors = ps4_errors(pd)
     eng = pd.project.internal_reviewing_engineer
     if eng is not None:
-        for label, value in (("signature (internalReviewingEngineer.signatureUrl)", eng.signature_url),
-                             ("CPEng number (internalReviewingEngineer.cpengNumber)", eng.cpeng_number)):
+        for label, value in (("CPEng number (internalReviewingEngineer.cpengNumber)", eng.cpeng_number),):
             if not value:
                 errors.append(Issue("error", "ps4", f"the PS4 can't be issued without the reviewing engineer's {label}"))
     if errors:
         raise Ps4Blocked(errors)
-    try:
-        signature = fetch_image(fetch, eng.signature_url, "the reviewing engineer's signature")
-    except ImageError as e:
-        raise Ps4Blocked([Issue("error", "ps4", str(e))]) from e
     issued_at = now or nz_now()
-    writer = _package(pd, fetch, signature=signature, issued_at=issued_at)
+    writer = _package(pd, fetch, issued_at=issued_at)
     writer.add_metadata({"/Title": f"{pd.ps4_document_id} - PS4 Construction Review (issued {issued_at.date().isoformat()})"})
     lock(writer)
     return _bytes(writer), issued_at

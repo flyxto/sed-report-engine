@@ -98,20 +98,13 @@ def build_sir_pdf(pd: ProjectData, number: int, fetch: Fetch = fetch_url) -> byt
 
 def issue_sir(pd: ProjectData, number: int, fetch: Fetch = fetch_url,
               now: datetime | None = None) -> tuple[bytes, datetime]:
-    """Issue SIR <number>: sign, date and lock it. Returns the PDF and the moment
-    of issue (NZ time), which the portal saves as the visit's issuedAt."""
+    """Issue SIR <number>: date the signature line, leave it blank, and lock it.
+    Returns the PDF and the moment of issue (NZ time), which the portal saves as
+    the visit's issuedAt."""
     _check(pd, number)
-    eng = pd.project.inspection_engineer
-    if not eng.signature_url:
-        raise SirBlocked([Issue("error", "sir", "the SIR can't be issued without the inspection engineer's "
-                                                "signature (inspectionEngineer.signatureUrl)")])
-    try:
-        signature = fetch_image(fetch, eng.signature_url, "the inspection engineer's signature")
-    except ImageError as e:
-        raise SirBlocked([Issue("error", "sir", str(e))]) from e
     images, logo = _images(pd, number, fetch)
     issued_at = now or nz_now()
-    writer = _render(pd, number, images=images, logo=logo, signature=signature, issued_at=issued_at)
+    writer = _render(pd, number, images=images, logo=logo, issued_at=issued_at)
     writer.add_metadata({"/Title": f"{sir_id(pd, number)} (issued {issued_at.date().isoformat()})"})
     lock(writer)
     return _bytes(writer), issued_at
