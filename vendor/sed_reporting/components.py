@@ -203,6 +203,10 @@ class Ticks:
 
 
 SIGNATURE_PLACEHOLDER = "Signed electronically on issue"
+# Firma finds this text and places a field on every match. White, so the issued
+# page still shows the engineer's signature and the date.
+FIRMA_SIGNATURE_ANCHOR = "{{FIRMA_SIG}}"
+FIRMA_DATE_ANCHOR = "{{FIRMA_DATE}}"
 
 
 @dataclass
@@ -238,8 +242,16 @@ class Signature:
         else:
             mark = Paragraph(f'<font color="{theme.muted}">{SIGNATURE_PLACEHOLDER}</font>', style)
         date = escape(self.date) if self.date else f'<font color="{theme.muted}">on issue</font>'
-        table = Table([[Paragraph(f"<b>{escape(self.label)}:</b>", style), mark, Paragraph(f"<b>Date:</b> {date}", style)]],
-                      colWidths=[25 * mm, 75 * mm, None], hAlign="LEFT")
+        anchor = f'<font color="white" size="8">{{}}</font>'
+        table = Table(
+            [[
+                Paragraph(f"<b>{escape(self.label)}:</b>", style),
+                [mark, Paragraph(anchor.format(FIRMA_SIGNATURE_ANCHOR), style)],
+                [Paragraph(f"<b>Date:</b> {date}", style), Paragraph(anchor.format(FIRMA_DATE_ANCHOR), style)],
+            ]],
+            colWidths=[25 * mm, 75 * mm, None],
+            hAlign="LEFT",
+        )
         table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
         return [table, Spacer(1, 8)]
 
