@@ -390,9 +390,10 @@ class ProjectData:
         return out
 
     def ps4_issues(self) -> list[Issue]:
-        """What stands in the way of issuing the PS4 (report "ps4"): every
-        checklist item done and every SIR issued, the PS1 it covers issued and up
-        to date, and the documents the builder uploads with the PS4 order."""
+        """What stands in the way of issuing the PS4 (report "ps4"): every site
+        inspection covered by an issued SIR, the PS1 it covers issued and up to
+        date, and the documents the builder uploads with the PS4 order. An
+        office check that is not marked complete does not block it."""
         p, ps4, out = self.project, self.project.reports.ps4, []
         if not ps4.revisions:
             out.append(Issue("error", "ps4", "the PS4 has no revision: add one (only its description is typed; the "
@@ -412,13 +413,14 @@ class ProjectData:
             out.append(Issue("error", "ps4", f"the PS1 it covers ({self.ps1_last_issued_label}) cites documents that "
                                              f"have since been revised ({'; '.join(changes)}): issue a new PS1 "
                                              "revision first"))
-        # The construction review: every checklist item done, every SIR issued and kept by the portal.
+        # Site inspections must be covered by an issued SIR. Office checks, such
+        # as Shop Drawing Check, are optional and do not block the PS4.
         drafts = [v for v in p.reports.sir.visits if not v.issued_at]
         for c in self.checklist_status:
             if c.done:
                 continue
             if not c.inspection.on_site:
-                out.append(Issue("error", "ps4", f"checklist: {c.inspection.item!r} is not marked complete"))
+                # out.append(Issue("error", "ps4", f"checklist: {c.inspection.item!r} is not marked complete"))
                 continue
             todo = [e for e in c.elements if e not in c.covered]
             message = (f"checklist: {c.inspection.item!r} is not done for " + "; ".join(self.element_label(e) for e in todo)

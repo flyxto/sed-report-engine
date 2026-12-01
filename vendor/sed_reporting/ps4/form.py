@@ -7,8 +7,9 @@
     nextRevision    the letter a new revision would get
     outOfDate       what the issued revision covers that has since changed (a new
                     PS1 revision, SIRs issued since); a new revision is needed
-    checklist       each checklist item: done or not, and for a library
-                    inspection the elements still to cover
+    checklist       each site inspection: done or not, and the elements still
+                    to cover. An office check is listed only once it is marked
+                    complete; an unmarked one is left out
     sirs            every SIR: number, issued, whether the portal stored its PDF
     attachments     what the package attaches, in order, as the Schedule lists it
     ps3Required     whether a PS3 is needed (an element uses mild steel)
@@ -39,7 +40,7 @@ def form_context(pd: ProjectData) -> dict:
         "outOfDate": pd.ps4_out_of_date,
         "checklist": [{"item": c.inspection.item, "onSite": c.inspection.on_site, "done": c.done,
                        "notCovered": [pd.element_label(e) for e in c.elements if e not in c.covered]}
-                      for c in pd.checklist_status],
+                      for c in pd.checklist_status if c.inspection.on_site or c.done],
         "sirs": [{"number": v.number, "label": pd.sir_id(v.number), "issued": v.issued_at is not None,
                   "pdfStored": bool(v.pdf_url)} for v in sorted(p.reports.sir.visits, key=lambda v: v.number)],
         "attachments": [label for label, _url in attachments(pd)],
