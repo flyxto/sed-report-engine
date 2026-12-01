@@ -4,6 +4,7 @@
     POST /v1/reports/{kind}/preview     JSON  { html, issues, form, notes }
     POST /v1/reports/{kind}/pdf         PDF
     POST /v1/reports/{kind}/issue       PDF   (signed; PS1, SIR, RFI, PS4)
+    POST /v1/readable-pdf               PDF   (issued file with the permission lock removed)
 
 `kind` is scr, ps1, sir, rfi or ps4. SIR and RFI also take `?number=1`.
 
@@ -34,6 +35,7 @@ from reporting import ReportManifest, read_manifest, stamp_manifest
 from sed_report_engine import __version__
 from sed_report_engine.errors import EngineError
 from sed_report_engine.generate import Pdf, Preview, generate
+from sed_report_engine.readable import UnreadablePdf, readable_pdf
 
 app = FastAPI(title="sed report engine", version=__version__)
 
@@ -54,6 +56,10 @@ class StampBody(BaseModel):
 class FillReferenceBody(BaseModel):
     pdfBase64: str
     reference: str
+
+
+class ReadablePdfBody(BaseModel):
+    pdfBase64: str
 
 
 def require_secret(x_report_engine_secret: str | None = Header(default=None)) -> None:
@@ -105,6 +111,20 @@ def fill_reference(body: FillReferenceBody, _: None = Depends(require_secret)) -
         ),
     )
     return Response(stamped, media_type="application/pdf")
+
+
+@app.post("/v1/readable-pdf")
+def make_readable_pdf(body: ReadablePdfBody, _: None = Depends(require_secret)) -> Response:
+    """Remove the permission lock from an issued report so Firma can read it."""
+    try:
+        raw = base64.b64decode(body.pdfBase64)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="pdfBase64 is not valid base64") from exc
+    try:
+        opened = readable_pdf(raw)
+    except UnreadablePdf as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return Response(opened, media_type="application/pdf")
 
 
 @app.get("/health")
