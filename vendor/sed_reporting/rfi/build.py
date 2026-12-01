@@ -109,21 +109,13 @@ def build_rfi_pdf(pd: ProjectData, number: int, fetch: Fetch = fetch_url) -> byt
 
 def issue_rfi(pd: ProjectData, number: int, fetch: Fetch = fetch_url,
               now: datetime | None = None) -> tuple[bytes, datetime]:
-    """Issue the response to RFI <number> (the engineer submits it): sign, date
-    and lock it. Returns the PDF and the moment of issue (NZ time), which the
-    portal saves as the round's issuedAt."""
+    """Issue the response to RFI <number>: date the signature line, leave it
+    blank, and lock it. Returns the PDF and the moment of issue (NZ time), which
+    the portal saves as the round's issuedAt."""
     _check(pd, number)
-    eng = pd.project.internal_reviewing_engineer
-    if not eng.signature_url:
-        raise RfiBlocked([Issue("error", "rfi", "the response can't be submitted without the reviewing engineer's "
-                                                "signature (internalReviewingEngineer.signatureUrl)")])
-    try:
-        signature = fetch_image(fetch, eng.signature_url, "the reviewing engineer's signature")
-    except ImageError as e:
-        raise RfiBlocked([Issue("error", "rfi", str(e))]) from e
     images, logo = _images(pd, number, fetch)
     issued_at = now or nz_now()
-    writer = _render(pd, number, images=images, logo=logo, signature=signature, issued_at=issued_at)
+    writer = _render(pd, number, images=images, logo=logo, issued_at=issued_at)
     writer.add_metadata({"/Title": f"{rfi_id(pd, number)} (issued {issued_at.date().isoformat()})"})
     lock(writer)
     return _bytes(writer), issued_at

@@ -764,8 +764,7 @@ class ProjectData:
         if eng:
             missing = [label for label, value in (
                 ("chartered status", eng.chartered_status), ("CPEng number", eng.cpeng_number),
-                ("qualifications", eng.qualifications), ("mobile", eng.mobile),
-                ("signature", eng.signature_url)) if not value]
+                ("qualifications", eng.qualifications), ("mobile", eng.mobile)) if not value]
             if missing:
                 out.append(Issue("warning", "ps1", "the portal does not send the reviewing engineer's "
                                                    f"{', '.join(missing)} yet (internalReviewingEngineer)"))

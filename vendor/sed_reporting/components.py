@@ -211,8 +211,9 @@ FIRMA_DATE_ANCHOR = "{{FIRMA_DATE}}"
 
 @dataclass
 class Signature:
-    """A signature line: the engineer's signature image and the date once the
-    document is issued; a placeholder until then."""
+    """A signature line. An issued document prints the date and blank space for
+    the signature. A draft shows a placeholder until then. An image, when one
+    is passed, is printed in that space."""
 
     image: bytes | None = None          # PNG or JPEG
     date: str = ""                      # the issue date, e.g. "10 October 2026"
@@ -224,6 +225,8 @@ class Signature:
             kind = "png" if self.image[:8] == b"\x89PNG\r\n\x1a\n" else "jpeg"
             mark = (f'<img alt="signature" style="height:{self.height_mm}mm" '
                     f'src="data:image/{kind};base64,{base64.b64encode(self.image).decode()}">')
+        elif self.date:
+            mark = f'<span style="display:inline-block;height:{self.height_mm}mm;width:60mm"></span>'
         else:
             mark = (f'<span style="display:inline-block;border:1px dashed {theme.border};padding:8px 14px;'
                     f'color:{theme.muted}">{SIGNATURE_PLACEHOLDER}</span>')
@@ -239,6 +242,8 @@ class Signature:
             w, h = ImageReader(io.BytesIO(self.image)).getSize()
             height = self.height_mm * mm
             mark: Flowable | Paragraph = Image(io.BytesIO(self.image), width=height * w / h, height=height)
+        elif self.date:
+            mark = Spacer(1, self.height_mm * mm)
         else:
             mark = Paragraph(f'<font color="{theme.muted}">{SIGNATURE_PLACEHOLDER}</font>', style)
         date = escape(self.date) if self.date else f'<font color="{theme.muted}">on issue</font>'

@@ -3,9 +3,8 @@
     build_ps1_pdf(pd)          a draft: signature lines show a placeholder, the
                                header says "DRAFT, not issued"
     issue_ps1(pd, fetch)       the issued copy of the latest revision: the
-                               reviewing engineer's signature image and the
-                               issue date on every signature line, then the
-                               PDF is locked
+                               issue date and a blank signature space on every
+                               signature line, then the PDF is locked
     ps1_citations(pd)          what the issued copy cites (the SCR revision and
                                the drawing set), which the portal stores on the
                                revision
@@ -30,7 +29,7 @@ from pypdf import PdfReader, PdfWriter
 from reporting import render_pdf
 
 from sed_reporting.fonts import pdf_theme
-from sed_reporting.issuing import ImageError, fetch_image, lock
+from sed_reporting.issuing import lock
 from sed_reporting.project_data import Issue, ProjectData
 from sed_reporting.project_data.dates import nz_now
 from sed_reporting.ps1.document import build_document
@@ -87,17 +86,16 @@ def build_ps1_pdf(pd: ProjectData, now: datetime | None = None) -> bytes:
 
 
 def issue_ps1(pd: ProjectData, fetch: Fetch = fetch_url, now: datetime | None = None) -> tuple[bytes, datetime]:
-    """Issue the PS1 package: sign, date and lock it. Returns the PDF and the
-    moment of issue (New Zealand time), which the portal saves as the latest
-    revision's issuedAt, with ps1_citations(pd)."""
+    """Issue the PS1 package: date the signature lines, leave them blank, and
+    lock it. Returns the PDF and the moment of issue (New Zealand time), which
+    the portal saves as the latest revision's issuedAt, with ps1_citations(pd)."""
     if pd.ps1_issued_at:
         raise Ps1Issued(f"{pd.ps1_document_id} was already issued at {pd.ps1_issued_at.isoformat()}; "
                         "add a revision to revise the PS1")
     errors = _errors(pd)
     eng = pd.project.internal_reviewing_engineer
     if eng is not None:
-        for label, value in (("signature (internalReviewingEngineer.signatureUrl)", eng.signature_url),
-                             ("CPEng number (internalReviewingEngineer.cpengNumber)", eng.cpeng_number)):
+        for label, value in (("CPEng number (internalReviewingEngineer.cpengNumber)", eng.cpeng_number),):
             if not value:
                 errors.append(Issue("error", "ps1", f"the PS1 can't be issued without the reviewing engineer's {label}"))
     # The PS1 cites the last issued calculations. A later unissued draft is not
@@ -118,13 +116,8 @@ def issue_ps1(pd: ProjectData, fetch: Fetch = fetch_url, now: datetime | None = 
     if errors:
         raise Ps1Blocked(errors)
 
-    try:
-        image = fetch_image(fetch, eng.signature_url, "the reviewing engineer's signature")
-    except ImageError as e:
-        raise Ps1Blocked([Issue("error", "ps1", str(e))]) from e
-
     issued_at = now or nz_now()
-    writer, _theme = _render(pd, fetch, signature=image, issued_at=issued_at)
+    writer, _theme = _render(pd, fetch, issued_at=issued_at)
     writer.add_metadata({"/Title": f"{pd.ps1_document_id} - PS1 Design (issued {issued_at.date().isoformat()})"})
     lock(writer)
     return _bytes(writer), issued_at
