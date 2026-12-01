@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY vendor/reporting /srv/reporting
 COPY vendor/sed_reporting /srv/sed_reporting
-COPY __init__.py app.py draft.py errors.py generate.py mapper.py start.sh /srv/sed_report_engine/
+COPY __init__.py app.py draft.py errors.py generate.py mapper.py readable.py start.sh /srv/sed_report_engine/
 
 ENV PYTHONPATH=/srv
 EXPOSE 8010
