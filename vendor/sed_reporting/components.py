@@ -219,6 +219,7 @@ class Signature:
     date: str = ""                      # the issue date, e.g. "10 October 2026"
     label: str = "Signature"
     height_mm: float = 14.0
+    firma_anchor: str = ""              # a marker only this line carries, for Firma
 
     def render_html(self, theme: Theme) -> str:
         if self.image:
@@ -248,10 +249,14 @@ class Signature:
             mark = Paragraph(f'<font color="{theme.muted}">{SIGNATURE_PLACEHOLDER}</font>', style)
         date = escape(self.date) if self.date else f'<font color="{theme.muted}">on issue</font>'
         anchor = f'<font color="white" size="8">{{}}</font>'
+        signature_cell: list[Flowable] = []
+        if self.firma_anchor:
+            signature_cell.append(Paragraph(anchor.format(self.firma_anchor), style))
+        signature_cell += [mark, Paragraph(anchor.format(FIRMA_SIGNATURE_ANCHOR), style)]
         table = Table(
             [[
                 Paragraph(f"<b>{escape(self.label)}:</b>", style),
-                [mark, Paragraph(anchor.format(FIRMA_SIGNATURE_ANCHOR), style)],
+                signature_cell,
                 [Paragraph(f"<b>Date:</b> {date}", style), Paragraph(anchor.format(FIRMA_DATE_ANCHOR), style)],
             ]],
             colWidths=[25 * mm, 75 * mm, None],
