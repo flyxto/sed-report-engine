@@ -111,7 +111,8 @@ def build_document(pd: ProjectData, *, signature: bytes | None = None, issued_at
         Prose(f"{firm} is a member of ACE New Zealand." if ace else f"{firm} is not a member of ACE New Zealand."
               if ace is False else f"{firm} " + missing("ACE NZ membership, from the portal") + "."),
         Prose(f"SIGNED BY: {name}"),
-        Signature(image=signature, date=long_date(issued_at.date()) if issued_at else ""),
+        Signature(image=signature, date=long_date(issued_at.date()) if issued_at else "",
+                  firma_anchor="{{PS4_FIRMA_SIG}}"),
         Prose(f"ON BEHALF OF: {firm}"),
         Prose(f"Note: This statement has been prepared solely for {council} above and shall not be relied upon by any "
               f"other person or entity. Any liability in relation to this statement accrues to {firm} only. As a "
