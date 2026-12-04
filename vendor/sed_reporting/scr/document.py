@@ -21,7 +21,7 @@ from datetime import date
 
 from reporting import Column, DataTable, DocMeta, InfoCard, ReportDocument, SectionHeader, render_html, render_pdf
 
-from sed_reporting.components import Bullets, CoverLine, CoverPage, Prose, missing
+from sed_reporting.components import Bullets, CoverLine, CoverPage, Prose, Signature, missing
 from sed_reporting.fonts import pdf_theme, preview_numbers_in_body_font, web_theme
 from sed_reporting.project_data import ProjectData, nz_today
 from sed_reporting.project_data.dates import long_date
@@ -124,6 +124,15 @@ def shown_document_id(pd: ProjectData) -> str | None:
     return document_id(pd)
 
 
+def reviewing_engineer_signed_on(pd: ProjectData, today: date | None = None) -> str:
+    """The date beside the reviewing engineer's signature. Nothing is signed
+    until a revision is issued. A later draft keeps the last issued date."""
+    revisions = pd.project.reports.scr.revisions
+    if not any(r.issued_on for r in revisions):
+        return ""
+    return long_date(shown_report_date(pd, today))
+
+
 def shown_report_date(pd: ProjectData, today: date | None = None) -> date:
     """The date printed on the final version. While a later draft is open, that
     stays the last issued revision's date."""
@@ -213,6 +222,12 @@ def build_document(pd: ProjectData, today: date | None = None, logo: bytes | Non
                   [[revision_letter(i), r.description, long_date(r.issued_on) if r.issued_on else "Draft"]
                    for i, r in enumerate(scr.revisions)]
                   or [[missing("revision"), "", ""]], autosize=True),
+        # The reviewing engineer signs here. This report is not sent to Firma,
+        # so the line carries no Firma marker.
+        Prose("Signed by the reviewing engineer"),
+        Prose(person_label(p.internal_reviewing_engineer) or missing("reviewing engineer, from the portal")),
+        Signature(date=reviewing_engineer_signed_on(pd, today), firma_markers=False),
+        Prose(f"For and on behalf of {short}"),
 
         SectionHeader("1. Project Description", level=2, page_break_before=True),
         Prose(f"{firm_intro} has been engaged by {p.client.name} to provide structural engineering "

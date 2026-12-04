@@ -220,6 +220,7 @@ class Signature:
     label: str = "Signature"
     height_mm: float = 14.0
     firma_anchor: str = ""              # a marker only this line carries, for Firma
+    firma_markers: bool = True          # hidden Firma tags; a non-legal report leaves these off
 
     def render_html(self, theme: Theme) -> str:
         if self.image:
@@ -252,12 +253,16 @@ class Signature:
         signature_cell: list[Flowable] = []
         if self.firma_anchor:
             signature_cell.append(Paragraph(anchor.format(self.firma_anchor), style))
-        signature_cell += [mark, Paragraph(anchor.format(FIRMA_SIGNATURE_ANCHOR), style)]
+        signature_cell.append(mark)
+        date_cell: list[Flowable] = [Paragraph(f"<b>Date:</b> {date}", style)]
+        if self.firma_markers:
+            signature_cell.append(Paragraph(anchor.format(FIRMA_SIGNATURE_ANCHOR), style))
+            date_cell.append(Paragraph(anchor.format(FIRMA_DATE_ANCHOR), style))
         table = Table(
             [[
                 Paragraph(f"<b>{escape(self.label)}:</b>", style),
                 signature_cell,
-                [Paragraph(f"<b>Date:</b> {date}", style), Paragraph(anchor.format(FIRMA_DATE_ANCHOR), style)],
+                date_cell,
             ]],
             colWidths=[25 * mm, 75 * mm, None],
             hAlign="LEFT",
