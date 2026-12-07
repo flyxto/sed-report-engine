@@ -125,11 +125,8 @@ def shown_document_id(pd: ProjectData) -> str | None:
 
 
 def reviewing_engineer_signed_on(pd: ProjectData, today: date | None = None) -> str:
-    """The date beside the reviewing engineer's signature. Nothing is signed
-    until a revision is issued. A later draft keeps the last issued date."""
-    revisions = pd.project.reports.scr.revisions
-    if not any(r.issued_on for r in revisions):
-        return ""
+    """The date beside the reviewing engineer's signature. A later draft keeps
+    the last issued date; a first draft uses the report date."""
     return long_date(shown_report_date(pd, today))
 
 

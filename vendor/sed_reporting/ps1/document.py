@@ -58,7 +58,9 @@ def build_document(pd: ProjectData, *, signature: bytes | None = None, issued_at
     description = p.project_description or p.name
     name = _or(eng.name if eng else "", "reviewing engineer, from the portal")
     scope = ", ".join(pd.scope_labels) or missing("element categories")
-    signed = Signature(image=signature, date=long_date(issued_at.date()) if issued_at else "")
+    # The saved profile signature is not printed. Firma signs the blank line.
+    when = issued_at or now or nz_now()
+    signed = Signature(date=long_date(when.date()))
     docs = ps1.documents
     clauses = ", ".join(ps1.code_clauses)
 
