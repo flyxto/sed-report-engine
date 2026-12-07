@@ -8,8 +8,8 @@ Content follows the sample in samples/sir_reference/, in our theme:
     and each correction with the engineer's review) ·
     actions required · sign-off
 
-Until issue, the signature line shows a placeholder; on issue it carries the
-inspection engineer's signature and the issue date (build.issue_sir).
+Until issue, the signature line shows a placeholder. On issue it is dated and
+left blank; Firma places the signature.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from reporting import DocMeta, InfoCard, ReportDocument, SectionHeader, render_h
 from sed_reporting.components import Letterhead, Lines, Photos, Prose, Signature, missing
 from sed_reporting.fonts import preview_numbers_in_body_font, web_theme
 from sed_reporting.project_data import ProjectData
-from sed_reporting.project_data.dates import long_date, long_date_time
+from sed_reporting.project_data.dates import long_date, long_date_time, nz_today
 
 TITLE = "Site Inspection Report"
 
@@ -38,6 +38,16 @@ def sir_id(pd: ProjectData, number: int) -> str:
 
 def council_name(pd: ProjectData) -> str:
     return pd.council.name if pd.council else pd.project.territorial_authority
+
+
+def signature_date(v, issued_at: datetime | None) -> str:
+    """The date beside the signature. An issued report uses its issue date.
+    A draft uses the inspection date, then today. The line stays blank for Firma."""
+    if issued_at:
+        return long_date(issued_at.date())
+    if v.inspection_date:
+        return long_date(v.inspection_date)
+    return long_date(nz_today())
 
 
 def action_text(pd: ProjectData, action: str) -> str:
@@ -106,7 +116,7 @@ def build_document(pd: ProjectData, number: int, *, images: dict[str, bytes] | N
     body += [SectionHeader("Actions Required", level=3),
              Lines([f"{k}. {action_text(pd, a)}" for k, a in enumerate(v.actions, start=1)] or ["None."]),
              Prose(f"Inspected by: {inspector}"),
-             Signature(image=signature, date=long_date(issued_at.date()) if issued_at else ""),
+             Signature(date=signature_date(v, issued_at)),
              Prose(f"For and on behalf of: {firm}")]
 
     meta = DocMeta(title=f"{TITLE} {tag}", reference=p.project_id, site_address=p.site_address,

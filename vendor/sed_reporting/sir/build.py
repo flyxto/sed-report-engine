@@ -2,8 +2,8 @@
 
     build_sir_pdf(pd, number, fetch)   a draft: photos and logo fetched, the
                                        signature line shows a placeholder
-    issue_sir(pd, number, fetch)       the issued copy: the inspection engineer's
-                                       signature and the issue date, then locked
+    issue_sir(pd, number, fetch)       the issued copy: the signature line is
+                                       dated and left blank for Firma, then locked
 
 A SIR can be issued only once every observation has passed, or its failure has
 the builder's correction approved by the engineer. An issued SIR is never
@@ -90,7 +90,14 @@ def _check(pd: ProjectData, number: int) -> None:
 
 
 def build_sir_pdf(pd: ProjectData, number: int, fetch: Fetch = fetch_url) -> bytes:
-    """A draft of SIR <number>, unsigned."""
+    """A draft of SIR <number>, unsigned. An issued copy is rebuilt with the
+    signature line left blank for Firma."""
+    v = pd.visit(number)
+    if v is not None and v.issued_at:
+        images, logo = _images(pd, number, fetch)
+        writer = _render(pd, number, images=images, logo=logo, issued_at=v.issued_at)
+        lock(writer)
+        return _bytes(writer)
     _check(pd, number)
     images, logo = _images(pd, number, fetch)
     return _bytes(_render(pd, number, images=images, logo=logo))
