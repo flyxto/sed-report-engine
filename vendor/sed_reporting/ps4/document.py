@@ -10,8 +10,8 @@ Rev 01), in our theme, as the PS1 is.
 Wording is the form's, as in the sample in samples/ps4_reference/. Most of the
 data is shared with the PS1 (clauses, engagement, CM level, liability cap) or
 comes from the portal. The documents listed in the Schedule are attached after
-these pages (build.py). Until issue, the signature line shows a placeholder; on
-issue it carries the reviewing engineer's signature and the issue date.
+these pages (build.py). The signature line stays blank for Firma. The date is
+the day the PDF is made, or the issue date once the PS4 is issued.
 """
 
 from __future__ import annotations
@@ -58,7 +58,8 @@ def attachments(pd: ProjectData) -> list[tuple[str, str]]:
 
 def build_document(pd: ProjectData, *, signature: bytes | None = None, issued_at: datetime | None = None,
                    now: datetime | None = None) -> ReportDocument:
-    """The PS4's own pages. `signature` and `issued_at` are given on issue only."""
+    """The PS4's own pages. The profile signature is not printed. `issued_at` dates an issued copy."""
+    del signature
     p, ps1, ps4 = pd.project, pd.project.reports.ps1, pd.project.reports.ps4
     eng, cert = p.internal_reviewing_engineer, p.ps1_certificate_data
     firm = _or(pd.firm_name, "engineering firm, from the portal")
@@ -111,8 +112,10 @@ def build_document(pd: ProjectData, *, signature: bytes | None = None, issued_at
         Prose(f"{firm} is a member of ACE New Zealand." if ace else f"{firm} is not a member of ACE New Zealand."
               if ace is False else f"{firm} " + missing("ACE NZ membership, from the portal") + "."),
         Prose(f"SIGNED BY: {name}"),
-        Signature(image=signature, date=long_date(issued_at.date()) if issued_at else "",
-                  firma_anchor="{{PS4_FIRMA_SIG}}"),
+        # The saved profile signature is not printed. Firma signs the blank line.
+        # The anchor is unique so an attached site inspection report is not signed.
+        Signature(date=long_date((issued_at or now or nz_now()).date()),
+                  firma_anchor="{{PS4_FIRMA_SIG}}", firma_markers=False),
         Prose(f"ON BEHALF OF: {firm}"),
         Prose(f"Note: This statement has been prepared solely for {council} above and shall not be relied upon by any "
               f"other person or entity. Any liability in relation to this statement accrues to {firm} only. As a "

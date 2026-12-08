@@ -1,6 +1,6 @@
 """The PS4 package as a PDF: a draft for checking, or the issued, signed copy.
 
-    build_ps4_pdf(pd, fetch)   a draft: the signature line shows a placeholder,
+    build_ps4_pdf(pd, fetch)   a draft: a blank signature line dated today,
                                the header says "DRAFT, not issued"
     issue_ps4(pd, fetch)       the issued copy of the latest revision: the
                                issue date and a blank signature space, then
@@ -9,11 +9,13 @@
                                the SIRs), which the portal stores on the revision
 
 The package: the PS4's own pages (numbered among themselves, "Page 1 of 3"), then
-the documents its Schedule lists, as they are, each with a bookmark: every
-issued SIR (the portal keeps each signed PDF: pdfUrl), the PS3s from the steel
-fabricator, the builder's Record of Work. Issued SIRs are locked but open
-without a password, so they can be appended; a document that needs a password
-to open can't, and blocks the package, named.
+the documents its Schedule lists, each with a bookmark: every issued SIR (the
+portal keeps each signed PDF: pdfUrl), the PS3s from the steel fabricator, the
+builder's Record of Work. A site inspection report's Firma signature certificate
+is left out, so the only signature certificate is the one Firma adds for the
+PS4. Issued SIRs are locked but open without a password, so they can be
+appended; a document that needs a password to open can't, and blocks the
+package, named.
 
 As for the PS1: a revision record (reports.ps4.revisions); each revision is
 issued once and then locked; a new PS1 revision, or a SIR issued since, means a
@@ -70,6 +72,21 @@ def _not_issued(pd: ProjectData) -> None:
                         "signed copy (add a revision to revise the PS4)")
 
 
+def _without_signature_certificates(reader: PdfReader) -> PdfReader:
+    """Drop Firma's signature-certificate pages from a signed inspection report.
+    The PS4 is signed on its own, so those certificates are not copied in."""
+    kept = PdfWriter()
+    for page in reader.pages:
+        if "SIGNATURE CERTIFICATE" in (page.extract_text() or ""):
+            continue
+        kept.add_page(page)
+    if not kept.pages:
+        return reader
+    raw = io.BytesIO()
+    kept.write(raw)
+    return PdfReader(raw)
+
+
 def _attached(pd: ProjectData, fetch: Fetch) -> list[tuple[str, PdfReader]]:
     """Fetch and open every attachment; an error names each that fails."""
     out, errors = [], []
@@ -78,6 +95,8 @@ def _attached(pd: ProjectData, fetch: Fetch) -> list[tuple[str, PdfReader]]:
             reader = PdfReader(io.BytesIO(fetch(url)))
             if reader.is_encrypted and not reader.decrypt(""):
                 raise ValueError("it needs a password to open")
+            if label.startswith("Site Inspection Report"):
+                reader = _without_signature_certificates(reader)
             out.append((label, reader))
         except DependencyError:           # AES-encrypted: pypdf needs `cryptography` (a declared dependency)
             errors.append(Issue("error", "ps4", f"{label}: could not attach {url}: it is AES-encrypted and the "

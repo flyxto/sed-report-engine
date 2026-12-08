@@ -268,7 +268,10 @@ class Signature:
             hAlign="LEFT",
         )
         table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-        return [table, Spacer(1, 8)]
+        # The PS4 anchor sits in this cell. Room above it keeps Firma's sign
+        # control on the blank line, clear of the name printed above.
+        leading = [Spacer(1, 10 * mm)] if self.firma_anchor else []
+        return [*leading, table, Spacer(1, 8)]
 
 
 @dataclass
