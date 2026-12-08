@@ -278,8 +278,7 @@ def build_document(pd: ProjectData, *, signature: bytes | None = None, issued_at
 
     compiled = long_date_time(issued_at or now or nz_now())
     meta = DocMeta(title=TITLE, reference=p.project_id, site_address=address, engineer=name if eng else "",
-                   header_text=f"{p.name} – PS1 Design" + (f" {pd.ps1_document_id}" if pd.ps1_document_id else "")
-                               + ("" if issued_at else " – DRAFT, not issued"),
+                   header_text=f"{p.name} – PS1 Design" + (f" {pd.ps1_document_id}" if pd.ps1_document_id else ""),
                    footer_left=FORM_VERSION,
                    footer_note=f"Job number: {p.project_id} · Job address: {address} · "
                                f"Compilation date and time: {compiled}")

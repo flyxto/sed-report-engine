@@ -99,12 +99,13 @@ def _check(pd: ProjectData, number: int) -> None:
 
 
 def build_rfi_pdf(pd: ProjectData, number: int, fetch: Fetch = fetch_url) -> bytes:
-    """A draft of the response to RFI <number>, unsigned. Errors don't block it:
-    it is for reviewing the letter while answers and revisions are still in
-    progress. Only an image that can't be fetched does (it can't be printed)."""
+    """The signable letter. It uses the same header and date as the issued
+    letter, and leaves the signature blank for Firma. Creating it does not
+    submit the round."""
     _not_submitted(pd, number)
     images, logo = _images(pd, number, fetch)
-    return _bytes(_render(pd, number, images=images, logo=logo))
+    writer = _render(pd, number, images=images, logo=logo, issued_at=nz_now())
+    return _bytes(writer)
 
 
 def issue_rfi(pd: ProjectData, number: int, fetch: Fetch = fetch_url,

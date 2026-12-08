@@ -136,6 +136,13 @@ def observation_state(o) -> str:
     return "corrected"
 
 
+def revision_name(revision, index: int) -> str:
+    """The letter printed for a revision. The portal's saved letter wins when a
+    letter was skipped, so Rev K is not reported as the letter of its position."""
+    letter = str(getattr(revision, "revision", "") or "").strip()
+    return letter or revision_letter(index)
+
+
 def revision_letter(index: int) -> str:
     """The letter of the revision at `index` in a record: A, B, … Z, AA, AB, …
     Shared by the report's own revisions and the drawing set's."""
@@ -357,8 +364,11 @@ class ProjectData:
     @property
     def ps1_issued_id(self) -> str | None:
         """The PS1's latest issued revision, "P260703-PS1-Rev B"; None if none is issued."""
-        issued = [i for i, r in enumerate(self.project.reports.ps1.revisions) if r.issued_at]
-        return f"{self.project.project_id}-PS1-Rev {revision_letter(issued[-1])}" if issued else None
+        issued = [(i, r) for i, r in enumerate(self.project.reports.ps1.revisions) if r.issued_at]
+        if not issued:
+            return None
+        index, row = issued[-1]
+        return f"{self.project.project_id}-PS1-Rev {revision_name(row, index)}"
 
     @property
     def issued_sirs(self) -> list:
@@ -530,14 +540,20 @@ class ProjectData:
     def ps1_document_id(self) -> str | None:
         """"<job number>-PS1-Rev <latest revision>", e.g. "P260703-PS1-Rev B"; None
         while the PS1 has no revision."""
-        n = len(self.project.reports.ps1.revisions)
-        return f"{self.project.project_id}-PS1-Rev {revision_letter(n - 1)}" if n else None
+        revisions = self.project.reports.ps1.revisions
+        if not revisions:
+            return None
+        index = len(revisions) - 1
+        return f"{self.project.project_id}-PS1-Rev {revision_name(revisions[index], index)}"
 
     @property
     def ps1_revision_label(self) -> str:
         """"Rev B", the latest revision; "" while there is none."""
-        n = len(self.project.reports.ps1.revisions)
-        return f"Rev {revision_letter(n - 1)}" if n else ""
+        revisions = self.project.reports.ps1.revisions
+        if not revisions:
+            return ""
+        index = len(revisions) - 1
+        return f"Rev {revision_name(revisions[index], index)}"
 
     @property
     def ps1_issued_at(self):
@@ -549,8 +565,11 @@ class ProjectData:
     @property
     def ps1_last_issued_label(self) -> str:
         """"Rev A": the latest issued revision; "" if none is issued."""
-        issued = [i for i, r in enumerate(self.project.reports.ps1.revisions) if r.issued_at]
-        return f"Rev {revision_letter(issued[-1])}" if issued else ""
+        issued = [(i, r) for i, r in enumerate(self.project.reports.ps1.revisions) if r.issued_at]
+        if not issued:
+            return ""
+        index, row = issued[-1]
+        return f"Rev {revision_name(row, index)}"
 
     @property
     def scr_issued_id(self) -> str | None:

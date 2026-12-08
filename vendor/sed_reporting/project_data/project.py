@@ -245,6 +245,7 @@ class Ps1Revision(Strict):
     the latest issued revision cites, the PS1 needs a new revision."""
 
     description: Text                  # e.g. "Building Consent", "Response to council RFI"
+    revision: str = ""                 # the portal's letter when it is not the position (a skipped letter)
     issued_at: AwareDatetime | None = None   # stamped on issue (X-Issued-At); None = the draft
     cites_calculations: str = ""       # stamped on issue (X-Cites-Calculations): the SCR it cited, e.g. "P260703-SCR-Rev A"
     cites_drawings: str = ""           # stamped on issue (X-Cites-Drawings): the drawing set it cited, e.g. "P260703-DRG-Rev A"
