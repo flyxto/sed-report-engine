@@ -3,7 +3,7 @@ Content follows the sample in samples/sir_reference/, in our theme:
 
     letterhead · inspection details (report number, date, reference, project,
     site, CM level, site contact, inspected by, consent, council) · each item
-    inspected: element, checklist item, drawing reference, observations (photos,
+    inspected: element, checklist item, observations (photos,
     Pass/Fail, and for a failure the required correction, the notices sent,
     and each correction with the engineer's review) ·
     actions required · sign-off
@@ -76,7 +76,6 @@ def build_document(pd: ProjectData, number: int, *, images: dict[str, bytes] | N
     inspector = eng.name if eng else missing("inspection engineer, from the portal")
     contact = (" · ".join(x for x in (v.site_contact.name, v.site_contact.phone) if x) if v.site_contact
                else missing("site contact, from the inspection order"))
-    ds = pd.drawing_set
 
     letterhead = [x for x in (cert.issuer if cert else "", cert.issuer_postal_address if cert else "",
                               cert.issuer_phone if cert else "", cert.issuer_website if cert else "") if x]
@@ -95,14 +94,10 @@ def build_document(pd: ProjectData, number: int, *, images: dict[str, bytes] | N
     ]
 
     for n, it in enumerate(v.items, start=1):
-        drawing = (f"{ds.reference}" if ds else missing("reviewed drawing set")) + \
-                  (f", {it.drawing_sheets}" if it.drawing_sheets else "")
         body += [
-            SectionHeader(f"{n}. {it.element or it.inspection}", level=3),
+            SectionHeader(f"{n}. {it.inspection}", level=3),            # the checklist item
             InfoCard("Structural element inspected", [
-                ("Element", it.element or it.inspection), ("Checklist item", it.inspection),
-                *([("Elements covered", "; ".join(pd.element_label(e) for e in it.elements))] if it.elements else []),
-                ("Drawing reference", drawing)]),
+                ("Element", it.element or it.inspection), ("Checklist item", it.inspection)]),
             Prose("Observations:"),
         ]
         for k, o in enumerate(it.observations, start=1):
