@@ -14,7 +14,8 @@ Body:
     { "project": { ...the portal project, including elements... } }
 
 Set REPORT_ENGINE_SECRET and send it as `X-Report-Engine-Secret`. When the
-variable is unset, local calls are accepted.
+variable is unset, local calls are accepted, but a deployed engine (Render sets
+RENDER=true) refuses every call until the secret is set.
 
 Run from the folder that contains `reporting`, `sed_reporting` and this
 package (the parent must be on PYTHONPATH):
@@ -24,6 +25,7 @@ package (the parent must be on PYTHONPATH):
 
 from __future__ import annotations
 
+import hmac
 import os
 
 import base64
@@ -73,9 +75,19 @@ class MergePdfsBody(BaseModel):
     parts: list[MergePart]
 
 
+def _deployed() -> bool:
+    """Render sets RENDER=true on every service it runs."""
+    return os.environ.get("RENDER", "").strip().lower() == "true"
+
+
 def require_secret(x_report_engine_secret: str | None = Header(default=None)) -> None:
     expected = os.environ.get("REPORT_ENGINE_SECRET", "").strip()
-    if expected and x_report_engine_secret != expected:
+    if not expected:
+        # Without a secret anyone could call a deployed engine, so it stays closed.
+        if _deployed():
+            raise HTTPException(status_code=503, detail="report engine secret is not configured")
+        return
+    if not hmac.compare_digest(x_report_engine_secret or "", expected):
         raise HTTPException(status_code=401, detail="report engine secret is missing or wrong")
 
 
